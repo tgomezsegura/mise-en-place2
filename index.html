@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mise en Place</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,700;1,9..144,400&family=DM+Mono:wght@300;400&display=swap');
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0f0e0c; color: #f5f0e8; font-family: 'Fraunces', Georgia, serif; }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-thumb { background: #5a4a2e; border-radius: 2px; }
+    .recipe-card { transition: all 0.25s ease; cursor: pointer; border: 1px solid #2a2820; }
+    .recipe-card:hover { transform: translateY(-4px); border-color: #dca53c; }
+    .ingredient-row { transition: background 0.15s ease; cursor: pointer; }
+    .ingredient-row:hover { background: rgba(255,200,100,0.05); }
+    .btn-green { transition: all 0.2s ease; cursor: pointer; border: none; }
+    .btn-green:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(0,173,91,0.4); }
+    .filter-btn { transition: all 0.2s; cursor: pointer; border: none; font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 0.05em; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    .fade-in { animation: fadeIn 0.35s ease forwards; }
+    @keyframes popIn { from { transform: scale(0.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .pop-in { animation: popIn 0.4s cubic-bezier(0.175,0.885,0.32,1.275) forwards; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+
+const recipes = [
+  {
+    id: 1, name: "Spaghetti Carbonara", emoji: "🍝", time: "25 min", difficulty: "Easy", servings: 4,
+    tags: ["Italian", "Pasta"],
+    ingredients: [
+      { id: 1, name: "Spaghetti", qty: "1 lb", price: 1.49, selected: true },
+      { id: 2, name: "Pancetta", qty: "6 oz", price: 4.99, selected: true },
+      { id: 3, name: "Eggs", qty: "4 large", price: 2.49, selected: true },
+      { id: 4, name: "Pecorino Romano cheese", qty: "4 oz", price: 4.29, selected: true },
+      { id: 5, name: "Black pepper", qty: "1 tbsp", price: 1.19, selected: false },
+      { id: 6, name: "Garlic", qty: "2 cloves", price: 0.79, selected: false },
+    ],
+  },
+  {
+    id: 2, name: "Chicken Tikka Masala", emoji: "🍛", time: "45 min", difficulty: "Medium", servings: 4,
+    tags: ["Indian", "Curry"],
+    ingredients: [
+      { id: 1, name: "Chicken breast", qty: "1.5 lbs", price: 6.99, selected: true },
+      { id: 2, name: "Tikka masala sauce", qty: "1 jar", price: 3.49, selected: true },
+      { id: 3, name: "Coconut cream", qty: "13.5 oz can", price: 2.29, selected: true },
+      { id: 4, name: "Diced tomatoes", qty: "14 oz can", price: 1.19, selected: true },
+      { id: 5, name: "Yellow onion", qty: "2 large", price: 1.29, selected: true },
+      { id: 6, name: "Basmati rice", qty: "2 cups", price: 2.49, selected: true },
+      { id: 7, name: "Fresh cilantro", qty: "1 bunch", price: 0.99, selected: false },
+    ],
+  },
+  {
+    id: 3, name: "Avocado Toast", emoji: "🥑", time: "10 min", difficulty: "Easy", servings: 2,
+    tags: ["Brunch", "Vegetarian"],
+    ingredients: [
+      { id: 1, name: "Sourdough bread", qty: "4 slices", price: 4.49, selected: true },
+      { id: 2, name: "Avocados", qty: "2 ripe", price: 2.98, selected: true },
+      { id: 3, name: "Cherry tomatoes", qty: "1 cup", price: 2.99, selected: true },
+      { id: 4, name: "Feta cheese", qty: "2 oz", price: 2.49, selected: false },
+      { id: 5, name: "Red pepper flakes", qty: "1 tsp", price: 1.09, selected: false },
+      { id: 6, name: "Lemon", qty: "1", price: 0.59, selected: true },
+    ],
+  },
+  {
+    id: 4, name: "Beef Tacos", emoji: "🌮", time: "30 min", difficulty: "Easy", servings: 4,
+    tags: ["Mexican", "Street Food"],
+    ingredients: [
+      { id: 1, name: "Ground beef", qty: "1 lb", price: 5.99, selected: true },
+      { id: 2, name: "Taco shells", qty: "12 pack", price: 2.79, selected: true },
+      { id: 3, name: "Taco seasoning", qty: "1 packet", price: 0.99, selected: true },
+      { id: 4, name: "Sour cream", qty: "8 oz", price: 1.99, selected: true },
+      { id: 5, name: "Shredded cheddar cheese", qty: "1 cup", price: 2.49, selected: true },
+      { id: 6, name: "Iceberg lettuce", qty: "1 head", price: 1.49, selected: true },
+      { id: 7, name: "Salsa", qty: "16 oz jar", price: 2.99, selected: false },
+    ],
+  },
+  {
+    id: 5, name: "Mushroom Risotto", emoji: "🍄", time: "40 min", difficulty: "Medium", servings: 3,
+    tags: ["Italian", "Vegetarian"],
+    ingredients: [
+      { id: 1, name: "Arborio rice", qty: "1.5 cups", price: 3.49, selected: true },
+      { id: 2, name: "Mixed mushrooms", qty: "12 oz", price: 4.99, selected: true },
+      { id: 3, name: "Vegetable broth", qty: "32 oz", price: 2.49, selected: true },
+      { id: 4, name: "Dry white wine", qty: "half cup", price: 5.99, selected: false },
+      { id: 5, name: "Parmesan cheese", qty: "3 oz", price: 3.99, selected: true },
+      { id: 6, name: "Butter", qty: "3 tbsp", price: 1.29, selected: true },
+    ],
+  },
+  {
+    id: 6, name: "Salmon Teriyaki", emoji: "🐟", time: "20 min", difficulty: "Easy", servings: 2,
+    tags: ["Japanese", "Seafood"],
+    ingredients: [
+      { id: 1, name: "Salmon fillets", qty: "2 x 6 oz", price: 9.99, selected: true },
+      { id: 2, name: "Teriyaki sauce", qty: "quarter cup", price: 2.99, selected: true },
+      { id: 3, name: "Jasmine rice", qty: "1 cup", price: 1.99, selected: true },
+      { id: 4, name: "Sesame seeds", qty: "1 tbsp", price: 1.79, selected: false },
+      { id: 5, name: "Green onions", qty: "4", price: 0.99, selected: true },
+      { id: 6, name: "Bok choy", qty: "2 heads", price: 2.49, selected: true },
+    ],
+  },
+];
+
+const STEPS = ["discover", "ingredients", "checkout"];
+const filters = ["All", "Easy", "Medium", "Italian", "Vegetarian", "Mexican", "Seafood"];
+
+function App() {
+  const [step, setStep] = React.useState("discover");
+  const [selectedRecipe, setSelectedRecipe] = React.useState(null);
+  const [ingredients, setIngredients] = React.useState([]);
+  const [searchQuery, setSearchQuery] = React.useState("");
+  const [activeFilter, setActiveFilter] = React.useState("All");
+  const [launched, setLaunched] = React.useState(false);
+  const [chosenStore, setChosenStore] = React.useState(null);
+
+  const filteredRecipes = recipes.filter((r) => {
+    const matchSearch = r.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      r.tags.some((t) => t.toLowerCase().includes(searchQuery.toLowerCase()));
+    const matchFilter = activeFilter === "All" || r.difficulty === activeFilter || r.tags.includes(activeFilter);
+    return matchSearch && matchFilter;
+  });
+
+  const selectRecipe = (recipe) => {
+    setSelectedRecipe(recipe);
+    setIngredients(recipe.ingredients.map((i) => ({ ...i })));
+    setStep("ingredients");
+    setLaunched(false);
+  };
+
+  const toggleIngredient = (id) => {
+    setIngredients((prev) => prev.map((i) => (i.id === id ? { ...i, selected: !i.selected } : i)));
+  };
+
+  const selected = ingredients.filter((i) => i.selected);
+  const total = selected.reduce((sum, i) => sum + i.price, 0).toFixed(2);
+
+  const handleShop = (store) => {
+    const query = selected.map(i => i.name).join(", ");
+    const firstItem = selected[0];
+    let url;
+    if (store === "walmart") {
+      // Walmart: open first item search — user adds to cart one by one from sidebar
+      url = `https://www.walmart.com/search?q=${encodeURIComponent(firstItem.name)}&grocery=true`;
+      // For walmart we open one tab with a combined search list approach
+      // Actually best UX: open the grocery category with the full list as the query
+      url = `https://www.walmart.com/search?q=${encodeURIComponent(selected.map(i=>i.name).join(" "))}`;
+    } else if (store === "amazon") {
+      url = `https://www.amazon.com/s?k=${encodeURIComponent(selected.map(i=>i.name).join("+"))}`;
+    } else {
+      // Default: Instacart single search with all ingredients combined
+      url = `https://www.instacart.com/store/s?k=${encodeURIComponent(selected.map(i=>i.name).join(" "))}`;
+    }
+    window.open(url, "_blank");
+    setLaunched(true);
+    setChosenStore(store);
+  };
+
+  const reset = () => { setStep("discover"); setSelectedRecipe(null); setIngredients([]); setLaunched(false); setChosenStore(null); setSearchQuery(""); };
+
+  const mono = { fontFamily: "'DM Mono', monospace" };
+
+  return (
+    <div style={{ minHeight: "100vh", background: "#0f0e0c", color: "#f5f0e8", fontFamily: "'Fraunces', Georgia, serif" }}>
+
+      {/* HEADER */}
+      <header style={{ padding: "18px 28px", borderBottom: "1px solid rgba(255,255,255,0.07)", display: "flex", alignItems: "center", justifyContent: "space-between", position: "sticky", top: 0, background: "rgba(15,14,12,0.96)", backdropFilter: "blur(12px)", zIndex: 100, flexWrap: "wrap", gap: 12 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <div style={{ width: 36, height: 36, borderRadius: 10, background: "linear-gradient(135deg,#dca53c,#a06820)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18 }}>🍽️</div>
+          <div>
+            <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1 }}>mise en place</div>
+            <div style={{ ...mono, fontSize: 10, color: "#7a6a50", letterSpacing: "0.1em" }}>COOK · SHOP · EAT</div>
+          </div>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          {[["discover","Discover"],["ingredients","Ingredients"],["checkout","Shop"]].map(([s, label], i, arr) => (
+            <div key={s} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              <div style={{ width: step===s?10:8, height: step===s?10:8, borderRadius: "50%", background: step===s?"#dca53c": STEPS.indexOf(step)>STEPS.indexOf(s)?"#5aaa5a":"#2a2820", transition: "all 0.3s" }} />
+              <span style={{ ...mono, fontSize: 12, color: step===s?"#dca53c":"#3a3020" }}>{label}</span>
+              {i < arr.length-1 && <div style={{ width: 16, height: 1, background: "#2a2820" }} />}
+            </div>
+          ))}
+        </div>
+        {step !== "discover" && (
+          <button onClick={reset} style={{ ...mono, color: "#7a6a50", fontSize: 12, padding: "6px 14px", border: "1px solid #2a2820", borderRadius: 8, cursor: "pointer", background: "transparent" }}>← Start over</button>
+        )}
+      </header>
+
+      <main style={{ maxWidth: 860, margin: "0 auto", padding: "32px 20px" }}>
+
+        {/* STEP 1: DISCOVER */}
+        {step === "discover" && (
+          <div className="fade-in">
+            <div style={{ textAlign: "center", marginBottom: 32 }}>
+              <h1 style={{ fontSize: "clamp(26px,5vw,46px)", fontWeight: 300, lineHeight: 1.15, letterSpacing: "-0.03em", marginBottom: 10 }}>
+                What would you like<br /><em style={{ color: "#dca53c" }}>to cook tonight?</em>
+              </h1>
+              <p style={{ color: "#7a6a50", fontSize: 15, marginBottom: 14 }}>Pick a recipe — we'll send your ingredients straight to Instacart.</p>
+              <div style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "#0d2218", border: "1px solid #1a5c35", borderRadius: 20, padding: "5px 14px", ...mono, fontSize: 12, color: "#00AD5B" }}>
+                🛒 No account needed on our end
+              </div>
+            </div>
+
+            <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="🔍  Search recipes…"
+              style={{ width: "100%", background: "#171613", border: "1px solid #2e2b24", borderRadius: 10, padding: "11px 18px", color: "#f5f0e8", fontSize: 14, fontFamily: "inherit", outline: "none", marginBottom: 14 }} />
+
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 24 }}>
+              {filters.map((f) => (
+                <button key={f} className="filter-btn" onClick={() => setActiveFilter(f)}
+                  style={{ padding: "7px 16px", borderRadius: 20, background: activeFilter===f?"#dca53c":"#1e1c18", color: activeFilter===f?"#0f0e0c":"#7a6a50", border: activeFilter===f?"none":"1px solid #2a2820", fontWeight: activeFilter===f?700:400 }}>
+                  {f}
+                </button>
+              ))}
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(255px,1fr))", gap: 16 }}>
+              {filteredRecipes.map((recipe) => (
+                <div key={recipe.id} className="recipe-card" onClick={() => selectRecipe(recipe)} style={{ background: "#171613", borderRadius: 16, overflow: "hidden" }}>
+                  <div style={{ height: 100, background: "linear-gradient(135deg,#1e1c18,#2a2420)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 52, position: "relative" }}>
+                    {recipe.emoji}
+                    <div style={{ position: "absolute", top: 10, right: 10, padding: "3px 10px", borderRadius: 20, background: recipe.difficulty==="Easy"?"#1a2e1a":"#2a1e12", color: recipe.difficulty==="Easy"?"#5aaa5a":"#dca53c", ...mono, fontSize: 10 }}>
+                      {recipe.difficulty}
+                    </div>
+                  </div>
+                  <div style={{ padding: "14px 16px" }}>
+                    <h3 style={{ fontSize: 17, fontWeight: 500, marginBottom: 5, letterSpacing: "-0.02em" }}>{recipe.name}</h3>
+                    <div style={{ display: "flex", gap: 14, marginBottom: 10 }}>
+                      <span style={{ ...mono, fontSize: 12, color: "#7a6a50" }}>⏱ {recipe.time}</span>
+                      <span style={{ ...mono, fontSize: 12, color: "#7a6a50" }}>👥 Serves {recipe.servings}</span>
+                    </div>
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
+                      {recipe.tags.map((tag) => (
+                        <span key={tag} style={{ padding: "2px 9px", borderRadius: 20, background: "#1e1c18", color: "#5a4a30", border: "1px solid #2a2820", ...mono, fontSize: 10 }}>{tag}</span>
+                      ))}
+                    </div>
+                    <div style={{ padding: 8, background: "#dca53c", borderRadius: 8, textAlign: "center", fontSize: 13, fontWeight: 600, color: "#0f0e0c" }}>Select →</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* STEP 2: INGREDIENTS */}
+        {step === "ingredients" && selectedRecipe && (
+          <div className="fade-in">
+            <div style={{ display: "flex", gap: 16, alignItems: "flex-start", marginBottom: 22, flexWrap: "wrap" }}>
+              <div style={{ fontSize: 58 }}>{selectedRecipe.emoji}</div>
+              <div>
+                <h1 style={{ fontSize: "clamp(20px,4vw,34px)", fontWeight: 500, letterSpacing: "-0.03em", marginBottom: 4 }}>{selectedRecipe.name}</h1>
+                <div style={{ display: "flex", gap: 16 }}>
+                  <span style={{ ...mono, fontSize: 13, color: "#7a6a50" }}>⏱ {selectedRecipe.time}</span>
+                  <span style={{ ...mono, fontSize: 13, color: "#7a6a50" }}>👥 Serves {selectedRecipe.servings}</span>
+                </div>
+              </div>
+            </div>
+
+            <div style={{ background: "#0d2218", border: "1px solid #1a5c35", borderRadius: 10, padding: "10px 16px", marginBottom: 16, fontSize: 13, color: "#5aaa5a", display: "flex", gap: 8 }}>
+              <span>💡</span><span>Uncheck anything you already have — we'll only search what you need on Instacart.</span>
+            </div>
+
+            <div style={{ background: "#171613", border: "1px solid #2a2820", borderRadius: 16, overflow: "hidden", marginBottom: 16 }}>
+              <div style={{ padding: "13px 20px", borderBottom: "1px solid #2a2820", display: "flex", justifyContent: "space-between" }}>
+                <span style={{ fontSize: 14, fontWeight: 500 }}>Ingredients</span>
+                <span style={{ ...mono, fontSize: 12, color: "#5a4a30" }}>{selected.length} / {ingredients.length} selected</span>
+              </div>
+              {ingredients.map((ing, i) => (
+                <div key={ing.id} className="ingredient-row" onClick={() => toggleIngredient(ing.id)}
+                  style={{ padding: "13px 20px", borderBottom: i < ingredients.length-1?"1px solid #1e1c18":"none", display: "flex", alignItems: "center", gap: 14 }}>
+                  <div style={{ width: 22, height: 22, borderRadius: 6, border: `2px solid ${ing.selected?"#dca53c":"#3a3328"}`, background: ing.selected?"#dca53c":"transparent", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, transition: "all 0.15s" }}>
+                    {ing.selected && <span style={{ fontSize: 12, color: "#0f0e0c", fontWeight: 800 }}>✓</span>}
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 15, color: ing.selected?"#f5f0e8":"#4a4030", textDecoration: ing.selected?"none":"line-through", transition: "all 0.15s" }}>{ing.name}</div>
+                    <div style={{ ...mono, fontSize: 12, color: "#3a3328", marginTop: 2 }}>{ing.qty}</div>
+                  </div>
+                  <div style={{ ...mono, fontSize: 14, color: ing.selected?"#dca53c":"#3a3328", transition: "color 0.15s" }}>~${ing.price.toFixed(2)}</div>
+                </div>
+              ))}
+            </div>
+
+            <div style={{ background: "#1a1814", border: "1px solid #3a3020", borderRadius: 12, padding: "14px 20px", display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+              <div>
+                <div style={{ ...mono, fontSize: 11, color: "#5a4a30", marginBottom: 2 }}>EST. TOTAL</div>
+                <div style={{ fontSize: 30, fontWeight: 700, color: "#dca53c" }}>${total}</div>
+              </div>
+              <div style={{ ...mono, textAlign: "right", fontSize: 11, color: "#3a3028" }}>
+                <div>{selected.length} items</div>
+                <div style={{ marginTop: 3 }}>prices are estimates</div>
+              </div>
+            </div>
+
+            <button className="btn-green" onClick={() => setStep("checkout")} disabled={selected.length === 0}
+              style={{ width: "100%", padding: 15, background: selected.length > 0?"linear-gradient(135deg,#00AD5B,#007a3d)":"#1e1e1e", color: selected.length > 0?"#fff":"#4a4030", borderRadius: 12, fontSize: 15, fontWeight: 700, fontFamily: "inherit" }}>
+              🛒 Review & Shop on Instacart →
+            </button>
+          </div>
+        )}
+
+        {/* STEP 3: SHOP */}
+        {step === "checkout" && selectedRecipe && (
+          <div className="fade-in">
+            {!launched ? (
+              <>
+                <div style={{ textAlign: "center", marginBottom: 28 }}>
+                  <h1 style={{ fontSize: "clamp(22px,4vw,36px)", fontWeight: 300, letterSpacing: "-0.03em", marginBottom: 8 }}>
+                    Where do you want to <em style={{ color: "#dca53c" }}>shop?</em>
+                  </h1>
+                  <p style={{ color: "#7a6a50", fontSize: 14 }}>We'll open a single page with all {selected.length} ingredients ready to add.</p>
+                </div>
+
+                {/* Shopping list summary */}
+                <div style={{ background: "#171613", border: "1px solid #2a2820", borderRadius: 16, overflow: "hidden", marginBottom: 24 }}>
+                  <div style={{ padding: "13px 20px", borderBottom: "1px solid #2a2820", display: "flex", justifyContent: "space-between" }}>
+                    <span style={{ ...mono, fontSize: 12, color: "#7a6a50", letterSpacing: "0.05em" }}>{selectedRecipe.name.toUpperCase()}</span>
+                    <span style={{ ...mono, fontSize: 12, color: "#dca53c" }}>${total} est.</span>
+                  </div>
+                  <div style={{ padding: "12px 20px", display: "flex", flexWrap: "wrap", gap: 8 }}>
+                    {selected.map((ing) => (
+                      <span key={ing.id} style={{ background: "#1e1c18", border: "1px solid #2a2820", borderRadius: 20, padding: "4px 12px", fontSize: 13, color: "#c0b090" }}>
+                        {ing.name}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Store options */}
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 16 }}>
+
+                  {/* Walmart */}
+                  <button onClick={() => handleShop("walmart")} style={{ background: "#071a40", border: "2px solid #0071ce", borderRadius: 14, padding: "20px 16px", cursor: "pointer", fontFamily: "inherit", textAlign: "left", transition: "all 0.2s" }}
+                    onMouseOver={e => e.currentTarget.style.transform="translateY(-3px)"}
+                    onMouseOut={e => e.currentTarget.style.transform="translateY(0)"}>
+                    <div style={{ fontSize: 28, marginBottom: 8 }}>🛒</div>
+                    <div style={{ fontSize: 16, fontWeight: 600, color: "#0071ce", marginBottom: 4 }}>Walmart</div>
+                    <div style={{ fontSize: 12, color: "#4a6080", lineHeight: 1.5 }}>Search all items on one page. Free pickup & delivery.</div>
+                    <div style={{ marginTop: 10, ...mono, fontSize: 10, color: "#0071ce", background: "#0a2a5a", borderRadius: 6, padding: "3px 8px", display: "inline-block" }}>ONE SEARCH PAGE →</div>
+                  </button>
+
+                  {/* Amazon Fresh */}
+                  <button onClick={() => handleShop("amazon")} style={{ background: "#1a1200", border: "2px solid #FF9900", borderRadius: 14, padding: "20px 16px", cursor: "pointer", fontFamily: "inherit", textAlign: "left", transition: "all 0.2s" }}
+                    onMouseOver={e => e.currentTarget.style.transform="translateY(-3px)"}
+                    onMouseOut={e => e.currentTarget.style.transform="translateY(0)"}>
+                    <div style={{ fontSize: 28, marginBottom: 8 }}>📦</div>
+                    <div style={{ fontSize: 16, fontWeight: 600, color: "#FF9900", marginBottom: 4 }}>Amazon Fresh</div>
+                    <div style={{ fontSize: 12, color: "#806040", lineHeight: 1.5 }}>Same-day grocery delivery via Amazon.</div>
+                    <div style={{ marginTop: 10, ...mono, fontSize: 10, color: "#FF9900", background: "#2a1a00", borderRadius: 6, padding: "3px 8px", display: "inline-block" }}>ONE SEARCH PAGE →</div>
+                  </button>
+                </div>
+
+                <div style={{ background: "#111", border: "1px solid #2a2820", borderRadius: 10, padding: "12px 16px", fontSize: 12, color: "#5a4a30", lineHeight: 1.7, ...mono }}>
+                  💡 Both options open a single page where you can add all items to one cart and checkout normally.
+                  The Instacart single-cart API requires approval — coming soon!
+                </div>
+              </>
+            ) : (
+              <div className="pop-in" style={{ textAlign: "center", padding: "52px 20px" }}>
+                <div style={{ fontSize: 64, marginBottom: 16 }}>{chosenStore === "walmart" ? "🛒" : "📦"}</div>
+                <h1 style={{ fontSize: "clamp(22px,4vw,38px)", fontWeight: 300, letterSpacing: "-0.03em", marginBottom: 10 }}>
+                  <em style={{ color: chosenStore === "walmart" ? "#0071ce" : "#FF9900" }}>
+                    {chosenStore === "walmart" ? "Walmart" : "Amazon Fresh"} opened!
+                  </em>
+                </h1>
+                <p style={{ color: "#7a6a50", fontSize: 15, marginBottom: 6 }}>Search for each ingredient and add to your cart.</p>
+                <p style={{ ...mono, color: "#5a4a30", fontSize: 12, marginBottom: 10 }}>Your shopping list:</p>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, justifyContent: "center", marginBottom: 32 }}>
+                  {selected.map(ing => (
+                    <span key={ing.id} style={{ background: "#1e1c18", border: "1px solid #2a2820", borderRadius: 20, padding: "4px 12px", fontSize: 13, color: "#c0b090" }}>{ing.name}</span>
+                  ))}
+                </div>
+                <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
+                  <button onClick={() => handleShop(chosenStore)} style={{ padding: "12px 22px", background: "#1a1814", color: "#dca53c", border: "1px solid #dca53c", borderRadius: 10, fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>↗ Re-open tab</button>
+                  <button onClick={() => setLaunched(false)} style={{ padding: "12px 22px", background: "#171613", color: "#7a6a50", border: "1px solid #2a2820", borderRadius: 10, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>Switch store</button>
+                  <button onClick={reset} style={{ padding: "12px 22px", background: "#1a1814", color: "#dca53c", border: "1px solid #dca53c", borderRadius: 10, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>Cook something else</button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
